@@ -54,8 +54,8 @@ GitHub 要求公开仓库与用户名同名，且根目录包含非空 `README.m
 
 | Issue 状态 | 首页效果 |
 | --- | --- |
-| Open + `roadmap` | 空心圆、计划中 |
-| Open + `roadmap` + `in progress` | 琥珀色状态点、进行中 |
+| Open + `roadmap` | 空心复选框、计划中 |
+| Open + `roadmap` + `in progress` | 琥珀色横杠、进行中 |
 | Closed as completed + `roadmap` | 勾选、删除线、计入完成数 |
 | Reopened | 恢复未完成；有 `in progress` 则恢复进行中 |
 | Closed as not planned | 从路线图及完成统计中移除 |
@@ -79,4 +79,10 @@ Actions 使用自带的 `GITHUB_TOKEN`（`contents: write`、`issues: read`）�
 - `assets/roadmap/`：自动生成的 SVG，包含浅色/深色与桌面/手机版；不要手动编辑，生成器会清理移除的项目图片。
 - `README.md`：只替换 `ROADMAP:START` 和 `ROADMAP:END` 之间的内容，可在标记外添加个人介绍。
 
-内容哈希会加入图片 URL，在图片改变时更新地址以帮助缓存刷新。SVG 不包含脚本或内嵌网页，文字已转义，移动端长标题和中英文文本会自动换行。深色版本通过 `<picture>` 的 `prefers-color-scheme` 选择。
+内容哈希会加入图片 URL，在图片改变时更新地址以帮助缓存刷新。SVG 不包含脚本或内嵌网页，文字已转义，清单宽度最多 720px；手机使用 360px 版。项目标题和技术方向各占一行，超长内容显示省略号，完整内容保留在图片替代文本及链接目标中。深色版本通过 `<picture>` 的 `prefers-color-scheme` 选择。
+
+## 紧凑清单样式
+
+首页仅展示 `heading`、完成数、小进度条和任务列表。每行 52px，使用方形复选框：空框表示计划中，横杠表示进行中，绿色勾选与删除线表示已完成。长描述不会撑高首页。
+
+`title`、`description`、`badge` 保留为兼容配置，紧凑版不展示这三个字段。页脚只保留 All projects 和 Suggest an idea；示例模式另有示例提示。Issues 标签、状态同步、项目跳转及更新方式均不变。

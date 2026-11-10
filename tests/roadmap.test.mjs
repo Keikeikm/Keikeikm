@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateConfig, validateTasks, tasksFromIssues, renderHeader, renderCard, createAssets, readmeContent, replaceReadme, fetchIssues, wrapText, safeUrl, assetReference } from '../scripts/roadmap.mjs';
+import { validateConfig, validateTasks, tasksFromIssues, renderHeader, renderCard, createAssets, readmeContent, replaceReadme, fetchIssues, wrapText, safeUrl, assetReference, ellipsize } from '../scripts/roadmap.mjs';
 
 // Test fixtures must stay independent of the owner's editable config and projects.
 const config = {
@@ -62,10 +62,10 @@ test('API errors and malformed responses fail instead of returning empty data', 
 });
 
 test('Progress handles zero, partial, and all completed projects', () => {
-  assert.match(renderHeader(config, [], 'light'), /0 \/ 0 completed/);
+  assert.match(renderHeader(config, [], 'light'), /0 \/ 0 done/);
   const tasks = [{ ...samples[0], status: 'completed' }, { ...samples[1], status: 'planned' }];
-  assert.match(renderHeader(config, tasks, 'light'), /width="460" height="8"/);
-  assert.match(renderHeader(config, tasks.map(t => ({ ...t, status: 'completed' })), 'dark'), /2 \/ 2 completed/);
+  assert.match(renderHeader(config, tasks, 'light'), /width="40" height="3"/);
+  assert.match(renderHeader(config, tasks.map(t => ({ ...t, status: 'completed' })), 'dark'), /2 \/ 2 done/);
   assert.doesNotMatch(renderHeader(config, [], 'dark'), /NaN|Infinity/);
   const emptyAssets = createAssets({ ...config, source: 'github' }, []);
   assert.ok(emptyAssets['empty-light.svg']);
@@ -81,21 +81,25 @@ test('External text cannot add SVG or HTML elements', () => {
   assert.doesNotMatch(readmeContent(config, [task], assets), /<script|onerror="/);
 });
 
-test('Mobile cards wrap long English, CJK, and unbroken titles without truncation', () => {
+test('Compact rows bound long text while preserving full accessible content', () => {
   const title = '这是一个很长的开源项目名称，用于验证手机上的自动换行以及完整显示所有内容';
   assert.equal(wrapText(title, 260, 19).join(''), title);
   const lines = wrapText('W'.repeat(100), 260, 19);
   assert.ok(lines.length > 5);
   assert.equal(lines.join(''), 'W'.repeat(100));
   const mobile = renderCard({ ...samples[0], title }, 'light', true);
-  assert.ok(Number(mobile.match(/height="(\d+)"/)[1]) > 96);
-  assert.match(mobile, /viewBox="0 0 440/);
+  assert.ok(Number(mobile.match(/height="(\d+)"/)[1]) === 52);
+  assert.match(mobile, /viewBox="0 0 360/);
+  assert.ok(mobile.includes(title));
+  assert.ok(ellipsize(title, 260, 14).endsWith('…'));
+  assert.ok(ellipsize('W'.repeat(100), 260, 14).endsWith('…'));
+  assert.equal(ellipsize('Short title', 260, 14), 'Short title');
 });
 
 test('README links each card, includes theme and mobile sources, preserves user content', () => {
   const assets = createAssets(config, samples);
   const generated = readmeContent(config, samples, assets);
-  assert.equal((generated.match(/<a href=/g) || []).length, samples.length);
+  assert.equal((generated.match(/<a href=/g) || []).length, samples.length + 2);
   assert.match(generated, /prefers-color-scheme: dark/);
   assert.match(generated, /max-width: 600px/);
   assert.match(generated, /example data/);
@@ -117,7 +121,7 @@ for (const source of ['demo', 'github']) {
       assert.match(generated, /href="docs\/EXAMPLES.md#agent-workspace"/);
     } else {
       assert.doesNotMatch(generated, /example data|\(example\)|docs\/EXAMPLES.md/);
-      assert.doesNotMatch(assets['footer-light.svg'], /Demo roadmap/);
+      assert.equal(assets['footer-light.svg'], undefined);
       assert.match(generated, /href="https:\/\/github.com\/example\/open-source-lab\/issues\/1"/);
       assert.match(generated, /0 \/ 1 completed/);
     }
